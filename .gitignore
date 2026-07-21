@@ -180,8 +180,5 @@ __marimo__/
 .streamlit/secrets.toml
 
 .idea/
-<<<<<<< HEAD
-.idea
-=======
+
 .idea/*
->>>>>>> upstream
