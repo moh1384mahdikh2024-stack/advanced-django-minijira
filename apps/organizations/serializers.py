@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.organizations.models import Organization
+from apps.users.serializers import UserBriefSerializer
 
 
 class OrganizationHyperlinkedSerializer(serializers.HyperlinkedModelSerializer):
@@ -19,3 +20,5 @@ class OrganizationHyperlinkedSerializer(serializers.HyperlinkedModelSerializer):
             }
         }
 
+class OrganizationSerializer(serializers.ModelSerializer):
+    owner_info = UserBriefSerializer(read_only=True, source='owner')

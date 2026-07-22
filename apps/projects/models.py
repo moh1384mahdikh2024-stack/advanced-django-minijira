@@ -4,12 +4,12 @@ from apps.organizations.models import Organization
 from apps.core.models import BaseModel
 
 
-class Status_Choices(models.TextChoices):
-    PLANNING = ('planning', 'در حال برنامه ریزی')
-    ACTIVE = ('active', 'در دست انجام')
-    ON_HOLD = ('on_hold', 'متوقف')
-    COMPLETED = ('completed', 'انجام شده')
-    ARCHIVED = ('archived', 'آرشیو شده')
+# class Status_Choices(models.TextChoices):
+#     PLANNING = ('planning', 'در حال برنامه ریزی')
+#     ACTIVE = ('active', 'در دست انجام')
+#     ON_HOLD = ('on_hold', 'متوقف')
+#     COMPLETED = ('completed', 'انجام شده')
+#     ARCHIVED = ('archived', 'آرشیو شده')
 
 
 class Project(BaseModel):
@@ -18,17 +18,71 @@ class Project(BaseModel):
     description = models.TextField()
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='projects')
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='project_owner')
-    members = models.ManyToManyField(User, related_name='projectsmembers', blank=True)
-    status = models.CharField(max_length=200, choices=Status_Choices.choices, default=Status_Choices.PLANNING)
+    members = models.ManyToManyField(User, blank=True,through='ProjectMember')
+    # status = models.CharField(max_length=200, choices=Status_Choices.choices, default=Status_Choices.PLANNING)
     deadline = models.DateTimeField(null=True, blank=True)
+    is_private = models.BooleanField(default=False)
+    key = models.CharField(max_length=50)
+    is_archived = models.BooleanField(default=False)
+
+
 
 
     class Meta:
         verbose_name = 'پروژه'
         verbose_name_plural = 'پروژه'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['key', 'organization'],
+                name='unique_key_per_organization',
+            )
+        ]
 
     def __str__(self):
         return self.name
+
+class ProjectRole(models.TextChoices):
+    project_admin = ('admin','مدیر پروژه')
+    project_manager = ('manager','مدیر اجرایی پروژه')
+    developer = ('developer','توسعه دهنده')
+    tester = ('tester', 'تست کننده')
+    reporter = ('reporter', 'ثبت کننده مشکلات')
+    viewer = ('viewer', 'فقط بیننده')
+    guest = ('guest', 'میهمان')
+
+class ProjectMember(BaseModel):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='project_members')
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='project_members',null=True)
+    role = models.CharField(choices=ProjectRole.choices, default=ProjectRole.project_admin, max_length=50)
+
+    class Meta:
+        unique_together = (('project', 'user'),)
+
+    def __str__(self):
+        return self.role
+
+class ProjectComponent(BaseModel):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='project_components')
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    lead = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='project_components', null=True)
+
+    class Meta:
+        unique_together = (('project', 'name'),)
+    def __str__(self):
+        return self.name
+
+class ProjectVersion(BaseModel):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='project_versions')
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    release_date = models.DateTimeField(null=True, blank=True)
+    is_released = models.BooleanField(default=False)
+    is_archived = models.BooleanField(default=False)
+    class Meta:
+        unique_together = (('project', 'name'),)
+    def __str__(self):
+        return f'{self.project} : {self.name}'
 
 
 class Task(BaseModel):
