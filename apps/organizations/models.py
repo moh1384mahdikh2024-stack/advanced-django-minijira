@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from apps.users.models import User
 from apps.core.models import BaseModel
@@ -12,6 +14,7 @@ class PlanChoices(models.TextChoices):
 class Organization(BaseModel):
     name = models.CharField(max_length=64)
     slug = models.SlugField(unique=True)
+    description = models.TextField(blank=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='organization_owner')
     members = models.ManyToManyField(User, related_name='organization_members', through='Membership')
     plan = models.CharField(max_length=20, choices=PlanChoices.choices, default=PlanChoices.free)
@@ -49,3 +52,15 @@ class MemberShip(BaseModel):
         return self.role
 
 
+class OrganizationInvitation(BaseModel):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='organization_invitations')
+    email = models.EmailField()
+    token = models.UUIDField(default=uuid.uuid4, editable=False)
+    expires_at = models.DateTimeField(blank=True, null=True)
+    accepted = models.BooleanField(default=False)
+    accepted_at = models.DateTimeField(blank=True, null=True)
+    class Meta:
+        db_table = 'organization_invitations'
+
+    def __str__(self):
+        return self.email
