@@ -21,9 +21,10 @@ class CustomField(BaseModel):
         EMAIL = 'email','Email'
     project = models.ForeignKey(Project, on_delete=models.CASCADE,related_name='custom_fields')
     name = models.CharField(max_length=255)
-    type = CharField(choices=FieldTypes.choices,max_length=50)
+    type = models.CharField(choices=FieldTypes.choices,max_length=50)
+    description = models.TextField(blank=True)
     required = models.BooleanField(default=False)
-    default = models.JSONField(
+    default_value = models.JSONField(
         null=True,
         blank=True,
     )
@@ -32,9 +33,43 @@ class CustomField(BaseModel):
         blank=True,
     )
     class Meta:
-        db_table = 'custom_field'
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "name"],
+                name="unique_custom_field_name_per_project",
+            )
+        ]
     def __str__(self):
         return self.name
+
+class CustomFieldOption(BaseModel):
+    field = models.ForeignKey(
+        CustomField,
+        on_delete=models.CASCADE,
+        related_name="options"
+    )
+
+    value = models.CharField(
+        max_length=100
+    )
+
+    position = models.PositiveSmallIntegerField(
+        default=0
+    )
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["field", "value"],
+                name="unique_custom_field_option"
+            ),
+            models.UniqueConstraint(
+                fields=["field", "position"],
+                name="unique_custom_field_option_position"
+            )
+        ]
+    def __str__(self):
+        return f'{self.field} | {self.value}'
+
 
 class CustomFieldValue(BaseModel):
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE,related_name='custom_field_values')
@@ -44,7 +79,11 @@ class CustomFieldValue(BaseModel):
         blank=True,
     )
     class Meta:
-        db_table = 'custom_field_value'
-        unique_together = (('issue', 'field'),)
+            constraints = [
+                models.UniqueConstraint(
+                    fields=["issue", "field"],
+                    name="unique_custom_field_value_per_issue"
+                )
+            ]
     def __str__(self):
         return f'{self.issue} {self.field}'

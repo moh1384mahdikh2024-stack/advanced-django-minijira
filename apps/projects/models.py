@@ -1,65 +1,53 @@
 from django.db import models
+from django.db.models import UniqueConstraint
+
 from apps.users.models import User
 from apps.organizations.models import Organization
-from apps.core.models import BaseModel
+from apps.core.models import BaseModel, AuditModel
+from apps.workflows.models import Workflow
 
 
-# class Status_Choices(models.TextChoices):
-#     PLANNING = ('planning', 'در حال برنامه ریزی')
-#     ACTIVE = ('active', 'در دست انجام')
-#     ON_HOLD = ('on_hold', 'متوقف')
-#     COMPLETED = ('completed', 'انجام شده')
-#     ARCHIVED = ('archived', 'آرشیو شده')
-
-
-class Project(BaseModel):
+class Project(BaseModel, AuditModel):
     name = models.CharField(max_length=200)
     slug = models.SlugField(unique=True)
     description = models.TextField()
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='projects')
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='project_owner')
-    members = models.ManyToManyField(User, blank=True,through='ProjectMember')
+    lead = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='project_owner')
+    members = models.ManyToManyField(User, blank=True, through='ProjectMember')
     # status = models.CharField(max_length=200, choices=Status_Choices.choices, default=Status_Choices.PLANNING)
-    deadline = models.DateTimeField(null=True, blank=True)
+    # deadline = models.DateTimeField(null=True, blank=True)
     is_private = models.BooleanField(default=False)
     key = models.CharField(max_length=50)
     is_archived = models.BooleanField(default=False)
-
-
-
+    default_assignee = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                         related_name='default_assignee')
+    workflow = models.ForeignKey(Workflow, on_delete=models.PROTECT, related_name='projects')
+    next_issue_number = models.PositiveIntegerField(default=1)
 
     class Meta:
         verbose_name = 'پروژه'
         verbose_name_plural = 'پروژه'
         constraints = [
-            models.UniqueConstraint(
-                fields=['key', 'organization'],
-                name='unique_key_per_organization',
-            )
+            UniqueConstraint(fields=['organization', 'key'], name='unique_project_key'),
+            UniqueConstraint(fields=['organization', 'name'], name='unique_project_name'),
         ]
 
     def __str__(self):
         return self.name
 
-class ProjectRole(models.TextChoices):
-    project_admin = ('admin','مدیر پروژه')
-    project_manager = ('manager','مدیر اجرایی پروژه')
-    developer = ('developer','توسعه دهنده')
-    tester = ('tester', 'تست کننده')
-    reporter = ('reporter', 'ثبت کننده مشکلات')
-    viewer = ('viewer', 'فقط بیننده')
-    guest = ('guest', 'میهمان')
 
 class ProjectMember(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='project_members')
-    user = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='project_members',null=True)
-    role = models.CharField(choices=ProjectRole.choices, default=ProjectRole.project_admin, max_length=50)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='project_members', null=True)
+    # role = models.CharField(choices=ProjectRole.choices, default=ProjectRole.project_admin, max_length=50)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         unique_together = (('project', 'user'),)
 
     def __str__(self):
         return self.role
+
 
 class ProjectComponent(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='project_components')
@@ -69,8 +57,10 @@ class ProjectComponent(BaseModel):
 
     class Meta:
         unique_together = (('project', 'name'),)
+
     def __str__(self):
         return self.name
+
 
 class ProjectVersion(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='project_versions')
@@ -79,52 +69,9 @@ class ProjectVersion(BaseModel):
     release_date = models.DateTimeField(null=True, blank=True)
     is_released = models.BooleanField(default=False)
     is_archived = models.BooleanField(default=False)
+
     class Meta:
         unique_together = (('project', 'name'),)
+
     def __str__(self):
         return f'{self.project} : {self.name}'
-
-
-class Task(BaseModel):
-    PRIORITY_CHOICES = [
-        (1, 'Low'),
-        (2, 'Medium'),
-        (3, 'High'),
-        (4, 'Critical'),
-    ]
-    title = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
-    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='tasks')
-    assignee = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='tasks')
-    reporter = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name='tasks_reporter')
-    priority = models.IntegerField(default=0, choices=PRIORITY_CHOICES)
-    is_done = models.BooleanField(default=False)
-    due_date = models.DateTimeField(null=True, blank=True)
-    estimated_hours = models.DecimalField(max_digits=5, decimal_places=2)
-    tags = models.JSONField(default=list, blank=True)
-    class Meta:
-        verbose_name = 'تسک'
-        verbose_name_plural = 'تسک'
-
-    def __str__(self):
-        return self.title
-
-class Comment(BaseModel):
-    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='comments')
-    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='comments')
-    body = models.TextField()
-
-
-    class Meta:
-        verbose_name = 'کامنت'
-        verbose_name_plural = 'کامنت'
-
-    def __str__(self):
-        return f'{self.body[:100]} ...'
-
-
-
-
-
-
-

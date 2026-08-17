@@ -3,32 +3,33 @@ from apps.core.models import BaseModel
 from apps.users.models import User
 from apps.issues.models import Issue
 
+
 # Create your models here.
 
 class Activity(BaseModel):
     class ActivityAction(models.TextChoices):
-        CREATED = "created", "Created"
-        UPDATED = "updated", "Updated"
-        STATUS_CHANGED = "status_changed", "Status Changed"
-        PRIORITY_CHANGED = "priority_changed", "Priority Changed"
-        ASSIGNEE_CHANGED = "assignee_changed", "Assignee Changed"
-        COMMENT_ADDED = "comment_added", "Comment Added"
-        ATTACHMENT_UPLOADED = "attachment_uploaded", "Attachment Uploaded"
-        SPRINT_CHANGED = "sprint_changed", "Sprint Changed"
-        LABEL_ADDED = "label_added", "Label Added"
-        WATCHER_ADDED = "watcher_added", "Watcher Added"
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='activities')
+        CREATE = "create", 'Create'
+        UPDATE = "update", 'Update'
+        DELETE = "delete", 'Delete'
+        COMMENT = "comment", 'Comment'
+        ATTACHMENT = "attachment", 'Attachment'
+        WATCHER_ADD = "watcher_add", 'Watcher Add'
+        WATCHER_REMOVE = "watcher_remove", 'Watcher Remove'
+        REACTION = "reaction", 'Reaction'
+        MENTION = "mention", 'Mention'
+
+    actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name='activities')
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='activities')
-    action = models.CharField(choices=ActivityAction.choices, default=ActivityAction.CREATED, max_length=50,db_index=True)
-    old_value = models.JSONField()
-    new_value = models.JSONField()
+    action = models.CharField(choices=ActivityAction.choices, max_length=50, db_index=True)
+    field = models.CharField(max_length=50, blank=True)
+    old_value = models.JSONField(null=True, blank=True)
+    new_value = models.JSONField(null=True, blank=True)
     ip = models.GenericIPAddressField()
-    metadata = models.JSONField()
+    metadata = models.JSONField(default=dict, blank=True)
 
     class Meta:
         db_table = 'activities'
         ordering = ['-created_at']
-    def __str__(self):
-        return self.action
-    
 
+    def __str__(self):
+        return f'{self.actor} {self.action} {self.issue}'

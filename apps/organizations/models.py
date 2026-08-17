@@ -1,8 +1,8 @@
-import uuid
-
 from django.db import models
 from apps.users.models import User
 from apps.core.models import BaseModel
+from apps.permissions.models import Role
+import uuid
 # Create your models here.
 
 class PlanChoices(models.TextChoices):
@@ -17,7 +17,7 @@ class Organization(BaseModel):
     description = models.TextField(blank=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='organization_owner')
     members = models.ManyToManyField(User, related_name='organization_members', through='Membership')
-    plan = models.CharField(max_length=20, choices=PlanChoices.choices, default=PlanChoices.free)
+    # plan = models.CharField(max_length=20, choices=PlanChoices.choices, default=PlanChoices.free)
 
     class Meta:
         verbose_name = 'سازمان'
@@ -30,16 +30,16 @@ class Organization(BaseModel):
 
 
 class MemberShip(BaseModel):
-    ROLE_CHOICES = [
-        ('admin', 'ادمین'),
-        ('manager', 'مدیر'),
-        ('member','عضو'),
-        ('viewer', 'بیننده'),
-
-    ]
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='memberships')
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='viewer')
+#     ROLE_CHOICES = [
+#         ('admin', 'ادمین'),
+#         ('manager', 'مدیر'),
+#         ('member','عضو'),
+#         ('viewer', 'بیننده'),
+#
+#     ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE,related_name='members',db_index=True)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE,related_name='memberships',db_index=True)
+    role = models.ForeignKey(Role, on_delete=models.PROTECT)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -53,11 +53,18 @@ class MemberShip(BaseModel):
 
 
 class OrganizationInvitation(BaseModel):
+    class InvitationStatus(models.TextChoices):
+        PENDING = 'pending','Pending'
+        ACCEPTED = 'accepted','Accepted'
+        REJECTED = 'rejected','Rejected'
+        EXPIRED = 'expired','Expired'
+        CANCELED = 'canceled','Canceled'
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='organization_invitations')
     email = models.EmailField()
+    invited_by = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='organization_invited_by')
     token = models.UUIDField(default=uuid.uuid4, editable=False)
     expires_at = models.DateTimeField(blank=True, null=True)
-    accepted = models.BooleanField(default=False)
+    status = models.CharField(max_length=20, choices=InvitationStatus.choices, default=InvitationStatus.PENDING)
     accepted_at = models.DateTimeField(blank=True, null=True)
     class Meta:
         db_table = 'organization_invitations'
