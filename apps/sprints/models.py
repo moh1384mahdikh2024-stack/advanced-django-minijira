@@ -20,6 +20,7 @@ class Sprint(BaseModel, AuditModel):
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     completed_at = models.DateField(null=True, blank=True)
+
     class Meta:
         db_table = 'sprints'
         ordering = ['-start_date']

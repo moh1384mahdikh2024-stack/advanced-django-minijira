@@ -61,7 +61,7 @@ class OrganizationInvitation(BaseModel):
         CANCELED = 'canceled','Canceled'
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='organization_invitations')
     email = models.EmailField()
-    invited_by = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='organization_invited_by')
+    invited_by = models.ForeignKey(User, on_delete=models.SET_NULL,null=True,blank=True, related_name='organization_invited_by')
     token = models.UUIDField(default=uuid.uuid4, editable=False)
     expires_at = models.DateTimeField(blank=True, null=True)
     status = models.CharField(max_length=20, choices=InvitationStatus.choices, default=InvitationStatus.PENDING)

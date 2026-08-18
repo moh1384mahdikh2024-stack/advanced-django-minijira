@@ -12,7 +12,7 @@ class Project(BaseModel, AuditModel):
     slug = models.SlugField(unique=True)
     description = models.TextField()
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='projects')
-    lead = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='project_owner')
+    lead = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='project_owner')
     members = models.ManyToManyField(User, blank=True, through='ProjectMember')
     # status = models.CharField(max_length=200, choices=Status_Choices.choices, default=Status_Choices.PLANNING)
     # deadline = models.DateTimeField(null=True, blank=True)

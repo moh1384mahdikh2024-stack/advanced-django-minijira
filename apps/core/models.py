@@ -34,8 +34,8 @@ class OrderedModel(models.Model):
         abstract = True
 
 class AuditModel(models.Model):
-    created_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True, related_name='created_by')
-    updated_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True,related_name='updated_by')
+    created_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True, related_name='created_%(class)ss')
+    updated_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True,related_name='updated_%(class)ss')
 
     class Meta:
         abstract = True

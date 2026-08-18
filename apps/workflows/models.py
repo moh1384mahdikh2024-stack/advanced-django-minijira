@@ -1,6 +1,5 @@
 from django.db import models
 from apps.core.models import BaseModel
-from apps.projects.models import Project
 
 # Create your models here.
 
